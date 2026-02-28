@@ -1,0 +1,40 @@
+#compdef claudeclean
+
+_claudeclean() {
+  local -a commands=(
+    'clean:Delete unnamed + enforce max per project'
+    'ls:List all sessions'
+    'rm:Delete session by ID prefix'
+    'pick:Interactive delete'
+    'cron:Manage daily auto-clean'
+  )
+
+  local -a flags=(
+    '-n[Max named sessions per project]:count:(1 2 3 5 10)'
+    '-d[Dry run]'
+    '-k[Keep unnamed sessions]'
+    '-a[Also clean ephemeral data]'
+    '-v[Verbose output]'
+    '-h[Help]'
+  )
+
+  local -a cron_sub=(
+    'install:Install daily scheduled job'
+    'remove:Remove scheduled job'
+  )
+
+  _arguments -s $flags \
+    '1:command:->cmd' \
+    '2:subcommand:->sub'
+
+  case "$state" in
+    cmd) _describe 'command' commands ;;
+    sub)
+      case "${words[2]}" in
+        cron) _describe 'subcommand' cron_sub ;;
+        rm)   _message 'session ID prefix' ;;
+      esac ;;
+  esac
+}
+
+_claudeclean "$@"
