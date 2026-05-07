@@ -14,6 +14,10 @@ People have been asking for this for a while ([#13514](https://github.com/anthro
 
 Scans your `~/.claude` directory, figures out which sessions are named (via `/rename`) and which are throwaway, then prunes accordingly. Unnamed sessions get deleted. Named sessions are kept up to a configurable max per project, newest first. History entries for deleted sessions are cleaned up too.
 
+When a session goes, the leftover bits Claude Code scatters around your home dir go with it: file history, env, todos, the lot. Anything still hanging around from sessions Claude already pruned itself gets swept up too, and `.claude.json` entries pointing to folders you've deleted get tidied away.
+
+Live sessions and their data are never touched.
+
 That's it. No daemon, no config file, no database. One bash script, one `jq` dependency.
 
 ## Install
@@ -56,7 +60,7 @@ Flags:
 -n N   max named sessions per project (default: 5)
 -d     dry run
 -k     keep unnamed sessions
--a     also clean ephemeral data (debug logs, cache, file history, etc.)
+-a     also clean ephemeral data (debug logs, paste cache, cache, old shell snapshots)
 -v     verbose
 ```
 
@@ -73,7 +77,9 @@ claudeclean cron remove    # undo
 
 Sessions live in `~/.claude/projects/<encoded-path>/*.jsonl`. claudeclean reads `~/.claude/history.jsonl` to figure out which sessions have been `/rename`d (those are "named") and which haven't (those are "unnamed"). Unnamed sessions get deleted. Named sessions are sorted by last activity and capped at `-n` per project. Orphaned history entries are pruned to match.
 
-With `-a`, it also sweeps out `debug/`, `paste-cache/`, `todos/`, `file-history/`, `cache/`, and `shell-snapshots/`.
+Each session also litters `~/.claude` with `file-history/<sid>/`, `session-env/<sid>/`, `tasks/<sid>/`, and `todos/<sid>*.json`. Those go when the session does, plus any that were already orphaned by the time claudeclean shows up. To avoid yanking a live session out from under itself, it reads `~/.claude/sessions/<pid>.json` and confirms the pid is alive *and* still a claude process before treating anything as in use. `.claude.json` entries for folders you've deleted get pruned too.
+
+With `-a`, it also sweeps `debug/`, `paste-cache/`, `cache/`, and `shell-snapshots/` older than an hour.
 
 ## License
 
